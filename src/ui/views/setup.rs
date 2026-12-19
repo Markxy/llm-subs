@@ -19,15 +19,12 @@ pub fn show(app: &mut LlmSubsApp, ui: &mut Ui) {
             }
         }
         widgets::hint(ui, "Starts hidden in the tray, so watched folders are handled without a window in the way.");
-        if ui.checkbox(&mut app.draft.general.start_hidden, "Start hidden when launched manually").changed() {
-            app.mark_dirty();
-        }
         let tray_available = app.tray_available();
         if ui.add_enabled(tray_available, egui::Checkbox::new(&mut app.draft.general.close_to_tray, "Closing the window keeps LLM Subs running in the tray")).changed() {
             app.mark_dirty();
         }
         if !tray_available {
-            widgets::hint(ui, "No tray icon is available in this build or desktop environment, so closing the window quits.");
+            widgets::hint(ui, "No tray icon is available in this desktop environment, so the window always opens and closing it quits.");
         }
     });
 
@@ -134,11 +131,11 @@ fn show_ffmpeg(app: &mut LlmSubsApp, ui: &mut Ui) {
                 app.draft.ffmpeg.path_override = (!text.trim().is_empty()).then(|| std::path::PathBuf::from(text.trim()));
                 app.mark_dirty();
             }
-            if ui.button(labeled(icons::FOLDER2_OPEN, "Browse…")).clicked()
-                && let Some(folder) = widgets::pick_folder()
-            {
-                app.draft.ffmpeg.path_override = Some(folder);
-                app.mark_dirty();
+            if ui.button(labeled(icons::FOLDER2_OPEN, "Browse…")).clicked() {
+                app.file_dialogs.pick_folder(|app, folder| {
+                    app.draft.ffmpeg.path_override = Some(folder);
+                    app.mark_dirty();
+                });
             }
         });
         ui.horizontal(|ui| {
@@ -152,7 +149,7 @@ fn show_ffmpeg(app: &mut LlmSubsApp, ui: &mut Ui) {
                 }
                 DownloadStatus::Idle | DownloadStatus::Finished => {
                     let label = if matches!(app.runtime().ffmpeg_status(), FfmpegStatus::Missing) { "Download FFmpeg for LLM Subs" } else { "Download a fresh managed build" };
-                    if ui.button(labeled(icons::DOWNLOAD, label)).on_hover_text("Static builds from BtbN (Windows), johnvansickle.com (Linux) and evermeet.cx (macOS), stored in the LLM Subs data folder.").clicked() {
+                    if ui.button(labeled(icons::DOWNLOAD, label)).on_hover_text("Static builds from the Shaka project (BtbN on Windows on Arm), stored in the LLM Subs data folder.").clicked() {
                         app.runtime().start_ffmpeg_download();
                     }
                     if ui.button(labeled(icons::SEARCH, "Re-detect")).clicked() {

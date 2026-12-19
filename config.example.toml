@@ -4,7 +4,6 @@
 
 [general]
 target_language = "de"          # ISO 639-1 code; see the language list in the app
-start_hidden = false            # launch straight into the tray
 close_to_tray = true            # closing the window keeps LLM Subs running
 max_concurrent_jobs = 1         # files translated at the same time
 log_level = "info"              # error | warn | info | debug | trace (file only)
@@ -12,7 +11,7 @@ history_limit = 500             # finished jobs kept in jobs.json (file only)
 onboarding_complete = false     # set once the first-run guide is done; back to false opens it again
 
 [watch]
-enabled = true
+enabled = true                  # false while watching is paused
 settle_seconds = 20             # a new file must stop changing for this long first (file only)
 # The extension lists are only set here, too.
 media_extensions = ["mkv", "mp4", "m4v", "mov", "avi", "webm", "ts", "m2ts", "mts", "mpg", "mpeg", "wmv", "flv", "ogv", "vob"]
@@ -58,11 +57,13 @@ extra_headers = []                        # e.g. [["HTTP-Referer", "https://exam
 
 [models.translation]
 provider = "anthropic"
-model = "claude-opus-5-5"                  # chatgpt providers default to gpt-6-luna
+model = "claude-opus-5-5"                  # chatgpt providers default to the newest gpt-…-luna
 effort = "medium"                          # anthropic: low | medium | high | xhigh | max
                                            # openai, chatgpt: none | minimal | low | medium | high | xhigh (model dependent)
 # max_output_tokens = 64000                # not sent to chatgpt providers
 # temperature = 0.3                        # only sent when set; not sent to chatgpt providers
+upgrade_automatically = true              # chatgpt: switch to a newer version of the model when one is listed
+notify_newer_versions = false             # chatgpt: notify about a newer version, or about the switch to it
 
 # Price in US dollars per million tokens, for models without a built-in list price
 # or to override it. Without one, usage is counted but not priced.

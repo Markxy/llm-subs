@@ -18,18 +18,15 @@ path = "src/lib.rs"
 name = "llm-subs"
 path = "src/main.rs"
 
-[features]
-default = ["tray"]
-# System tray icon. On Linux this pulls in GTK 3 and libayatana-appindicator;
-# build with `--no-default-features` on a machine without their dev packages.
-tray = ["dep:tray-icon", "dep:gtk"]
-
 [dependencies]
 # Desktop shell
 eframe = { version = "0.36", default-features = false, features = ["glow", "default_fonts", "wayland", "x11", "accesskit"] }
-# Same version eframe uses; only for window settings eframe does not get right across monitors.
-winit = { version = "0.30", default-features = false }
-tray-icon = { version = "0.25", optional = true }
+# Same version eframe uses; for window settings eframe does not get right across monitors
+# and for choosing the X11 backend on Linux.
+winit = { version = "0.30", default-features = false, features = ["x11"] }
+# On Linux the tray speaks the StatusNotifierItem D-Bus protocol itself, so the binary
+# needs no GTK, libappindicator or libxdo.
+tray-icon = { version = "0.25", default-features = false, features = ["ksni"] }
 rfd = { version = "0.17", default-features = false, features = ["xdg-portal"] }
 auto-launch = "0.6"
 open = "5.4"
@@ -63,8 +60,6 @@ uuid = { version = "1.26", features = ["v4"] }
 
 # Archive handling for the managed FFmpeg download
 zip = { version = "8.6", default-features = false, features = ["deflate"] }
-tar = "0.4"
-lzma-rs = "0.3"
 tempfile = "3.27"
 
 # Diagnostics and CLI
@@ -89,9 +84,6 @@ embed-resource = "3"
 # What src/ui/icon.rs needs, which build.rs uses to draw that icon.
 png = "0.18"
 anyhow = "1.0"
-
-[target.'cfg(target_os = "linux")'.dependencies]
-gtk = { version = "0.18", optional = true }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [

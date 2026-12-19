@@ -94,15 +94,11 @@ fn add_button(app: &mut LlmSubsApp, ui: &mut Ui) {
     ui.menu_button(labeled(icons::PLUS_LG, "Add"), |ui| {
         if ui.button(labeled(icons::FILE_EARMARK, "Files…")).clicked() {
             ui.close();
-            let watch = &app.draft.watch;
-            let files = widgets::pick_media_files(&watch.media_extensions, &watch.subtitle_extensions);
-            app.queue_paths(files, false);
+            app.file_dialogs.pick_media_files(&app.draft.watch, |app, files| app.queue_paths(files, false));
         }
         if ui.button(labeled(icons::FOLDER, "Folder…")).clicked() {
             ui.close();
-            if let Some(folder) = widgets::pick_folder() {
-                app.queue_paths(vec![folder], false);
-            }
+            app.file_dialogs.pick_folder(|app, folder| app.queue_paths(vec![folder], false));
         }
     });
 }
@@ -153,7 +149,7 @@ fn show_banners(app: &mut LlmSubsApp, ui: &mut Ui) {
                 ui.label(RichText::new(icons::EXCLAMATION_TRIANGLE).color(palette.warning));
                 ui.label(RichText::new("Translation is not configured yet:").strong());
                 ui.label(problems.join(" "));
-                if ui.link("Configure models").clicked() {
+                if ui.link("Open AI Setup").clicked() {
                     app.switch_view(View::Models);
                 }
             });

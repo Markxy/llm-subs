@@ -39,7 +39,7 @@ Easy setup, and it can connect to your ChatGPT account for cheap and quick trans
 ## Which model?
 
 You don't need the biggest model. In my testing with English → Estonian, smaller frontier
-models like `gpt-6-luna` do very well, and it is the default when you sign in with ChatGPT.
+models like `gpt-6-luna` do very well, and the newest Luna is the default when you sign in with ChatGPT.
 Because those requests run on your ChatGPT Plus or Pro plan rather than a per-token API
 bill, translating subtitles for personal use costs very little.
 
@@ -47,6 +47,11 @@ bill, translating subtitles for personal use costs very little.
 
 Download the archive for your system from
 [Releases](https://github.com/Markxy/llm-subs/releases/latest) and run `llm-subs`.
+On Linux it adds itself to your applications when it starts, so it shows up in the app
+grid and gets its icon in the dock. The tray icon needs a desktop that shows app
+indicators, as KDE Plasma and Ubuntu do; on other GNOME desktops install the
+[AppIndicator extension](https://extensions.gnome.org/extension/615/appindicator-support/).
+Without one, closing the window quits LLM Subs.
 
 To build it yourself, use Rust 1.95 or newer:
 
@@ -54,9 +59,7 @@ To build it yourself, use Rust 1.95 or newer:
 cargo build --release
 ```
 
-Then run `target/release/llm-subs`. On Linux the tray icon needs
-`libgtk-3-dev libayatana-appindicator3-dev libxdo-dev`; build with
-`--no-default-features` to skip the tray.
+Then run `target/release/llm-subs`.
 
 The first start opens a short guide: press *Continue with ChatGPT* (or use an API key or a
 local server) and pick the language to translate into. Then add a watched folder, or just

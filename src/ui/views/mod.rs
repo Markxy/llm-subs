@@ -36,7 +36,7 @@ impl View {
             View::Jobs => "Jobs",
             View::Folders => "Watched folders",
             View::Translation => "Translation",
-            View::Models => "Models",
+            View::Models => "AI Setup",
             View::Usage => "Usage",
             View::Setup => "Setup",
         }

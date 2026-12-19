@@ -4,6 +4,7 @@
 mod accounts;
 pub mod oauth;
 mod protect;
+mod versions;
 
 use std::time::Duration;
 
@@ -14,12 +15,14 @@ use super::sse::{is_event_stream, SseReader};
 use super::types::*;
 
 pub use accounts::{AccountSummary, AccountView, ChatGptAccounts, ChatGptModel, ModelCatalog, SignInProgress};
+pub use versions::{default_model, newer_version};
 
 /// Plan sign-ins are only valid here, so a ChatGPT provider never talks to another URL.
 pub const BASE_URL: &str = "https://api.openai.com/v1";
 /// Where users see and limit what apps use of their plan.
 pub const MANAGE_USAGE_URL: &str = "https://chatgpt.com/settings/usage";
-/// Model chosen when a ChatGPT provider becomes the translator.
+/// Model chosen when a ChatGPT provider becomes the translator, until the model list
+/// names a newer version of it.
 pub const DEFAULT_MODEL: &str = "gpt-6-luna";
 
 pub struct ChatGptChatModel {
@@ -194,7 +197,7 @@ fn known_error(error: &Value) -> Option<LlmError> {
         "subscription_sharing_user_not_eligible" => {
             LlmError::SignInRequired("this ChatGPT account cannot be used by apps; it needs a ChatGPT Plus or Pro plan".into())
         }
-        "subscription_sharing_invalid_user" => LlmError::SignInRequired("ChatGPT did not accept this account; sign in again under Models".into()),
+        "subscription_sharing_invalid_user" => LlmError::SignInRequired("ChatGPT did not accept this account; sign in again under AI Setup".into()),
         "subscription_sharing_unsupported_capability" => {
             let param = error["param"].as_str().map(|p| format!("'{p}'")).unwrap_or_else(|| "an option".into());
             LlmError::Unsupported(format!("ChatGPT does not support {param} for apps ({message}); try another effort setting or model"))
@@ -203,7 +206,7 @@ fn known_error(error: &Value) -> Option<LlmError> {
         | "subscription_sharing_client_not_enabled"
         | "chatpass_v2_scope_not_authorized"
         | "chatpass_v2_invalid_authorization_context" => LlmError::SignInRequired(format!(
-            "ChatGPT refused the request ({code}: {message}); choose \"Enable usage sharing\" or sign in again under Models"
+            "ChatGPT refused the request ({code}: {message}); choose \"Enable usage sharing\" or sign in again under AI Setup"
         )),
         "model_not_found" => LlmError::Http { status: 404, body: format!("model not found; refresh the model list ({message})") },
         _ => return None,

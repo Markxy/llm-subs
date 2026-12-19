@@ -5,7 +5,7 @@ use eframe::egui::{self, RichText, Ui};
 
 use crate::app::{ChatGptSignIn, DownloadStatus, FfmpegStatus};
 use crate::config::{Config, ModelSelection, ProviderKind, ProviderProfile};
-use crate::llm::chatgpt::{ModelCatalog, SignInProgress, DEFAULT_MODEL};
+use crate::llm::chatgpt::{self, ModelCatalog, SignInProgress, DEFAULT_MODEL};
 
 use super::views::models::{chatgpt_button, manage_usage_link};
 use super::views::setup::download_progress_bar;
@@ -115,7 +115,7 @@ fn provider_step(app: &mut LlmSubsApp, guide: &mut Onboarding, ui: &mut Ui) -> A
             if ready.is_some() {
                 proceed = ui.button("Continue").clicked();
             } else {
-                later = ui.link("Set up later").on_hover_text("Providers can be added under Models at any time.").clicked();
+                later = ui.link("Set up later").on_hover_text("Providers can be added under AI Setup at any time.").clicked();
             }
         },
         |ui| {
@@ -235,7 +235,7 @@ fn chatgpt_panel(app: &mut LlmSubsApp, ui: &mut Ui) -> Option<String> {
     let mut changed = false;
     if let ModelCatalog::Loaded(models) = &view.models
         && !models.iter().any(|m| m.slug == selection.model)
-        && let Some(fallback) = models.iter().find(|m| m.slug == DEFAULT_MODEL).or(models.first())
+        && let Some(fallback) = chatgpt::default_model(models).or(models.first())
     {
         selection.model = fallback.slug.clone();
         changed = true;
@@ -310,7 +310,7 @@ fn api_step(app: &mut LlmSubsApp, guide: &mut Onboarding, ui: &mut Ui) -> Action
         ui.add(egui::TextEdit::singleline(&mut form.model).desired_width(field_width).hint_text("model id as the provider names it"));
         ui.end_row();
     });
-    widgets::hint(ui, "The key is stored in the configuration file. Prices, effort and a connection test are under Models.");
+    widgets::hint(ui, "The key is stored in the configuration file. Prices, effort and a connection test are under AI Setup.");
     ui.add_space(8.0);
 
     let complete = form.is_complete();

@@ -8,11 +8,6 @@ pub fn show(app: &mut LlmSubsApp, ui: &mut Ui) {
     let palette = theme::palette(ui.ctx());
     widgets::page_title(ui, "Watched folders", "New media files that appear in these folders are translated automatically.");
 
-    if ui.checkbox(&mut app.draft.watch.enabled, "Watch folders for new files").changed() {
-        app.mark_dirty();
-    }
-    ui.add_space(8.0);
-
     let mut remove_index = None;
     let folder_count = app.draft.watch.folders.len();
     for index in 0..folder_count {
@@ -49,14 +44,14 @@ pub fn show(app: &mut LlmSubsApp, ui: &mut Ui) {
         app.mark_dirty();
     }
 
-    if ui.button(labeled(icons::PLUS_LG, "Add folder…")).clicked()
-        && let Some(path) = widgets::pick_folder()
-    {
-        if app.draft.watch.folders.iter().any(|f| f.path == path) {
-            app.toast("That folder is already watched");
-        } else {
-            app.draft.watch.folders.push(WatchedFolder { path, ..WatchedFolder::default() });
-            app.mark_dirty();
-        }
+    if ui.button(labeled(icons::PLUS_LG, "Add folder…")).clicked() {
+        app.file_dialogs.pick_folder(|app, path| {
+            if app.draft.watch.folders.iter().any(|f| f.path == path) {
+                app.toast("That folder is already watched");
+            } else {
+                app.draft.watch.folders.push(WatchedFolder { path, ..WatchedFolder::default() });
+                app.mark_dirty();
+            }
+        });
     }
 }

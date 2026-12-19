@@ -19,8 +19,6 @@ pub struct Config {
 pub struct GeneralConfig {
     /// ISO 639-1 code of the language subtitles are translated into.
     pub target_language: String,
-    /// Start with the window hidden (only the tray icon is visible).
-    pub start_hidden: bool,
     /// Closing the window hides it to the tray instead of quitting.
     pub close_to_tray: bool,
     pub max_concurrent_jobs: usize,
@@ -37,7 +35,6 @@ impl Default for GeneralConfig {
     fn default() -> Self {
         Self {
             target_language: super::system_language_code(),
-            start_hidden: false,
             close_to_tray: true,
             max_concurrent_jobs: 1,
             log_level: "info".to_string(),
@@ -50,6 +47,7 @@ impl Default for GeneralConfig {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct WatchConfig {
+    /// False while watching is paused.
     pub enabled: bool,
     pub folders: Vec<WatchedFolder>,
     /// A new file is only picked up once its size has stayed the same for this long,
@@ -235,6 +233,11 @@ pub struct ModelSelection {
     pub temperature: Option<f32>,
     /// Overrides the built-in price list, e.g. for a model it does not know.
     pub pricing: Option<ModelPricing>,
+    /// ChatGPT providers: show a notification when a newer version of the model is
+    /// listed, or was switched to.
+    pub notify_newer_versions: bool,
+    /// ChatGPT providers: switch to a newer version of the model once it is listed.
+    pub upgrade_automatically: bool,
 }
 
 impl Default for ModelSelection {
@@ -246,6 +249,8 @@ impl Default for ModelSelection {
             max_output_tokens: None,
             temperature: None,
             pricing: None,
+            notify_newer_versions: false,
+            upgrade_automatically: true,
         }
     }
 }

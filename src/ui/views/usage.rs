@@ -83,7 +83,7 @@ which only ChatGPT can show; on Plus the five-hour limit is shared with every ot
 
     ui.add_space(14.0);
     ui.horizontal(|ui| {
-        widgets::hint(ui, "Costs use list prices, or the price you set for a model under Models.");
+        widgets::hint(ui, "Costs use list prices, or the price you set for a model under AI Setup.");
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             ui.menu_button(labeled(icons::TRASH, "Reset…"), |ui| {
                 if ui.button("Delete all usage statistics").clicked() {
