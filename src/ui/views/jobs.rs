@@ -79,17 +79,7 @@ pub fn show(app: &mut LlmSubsApp, ui: &mut Ui) {
     app.jobs_cache = records;
 }
 
-#[cfg(windows)]
-fn add_button(app: &mut LlmSubsApp, ui: &mut Ui) {
-    if ui.button(labeled(icons::PLUS_LG, "Add")).on_hover_text("Choose files or folders to translate").clicked() {
-        let watch = &app.draft.watch;
-        let extensions: Vec<String> = watch.media_extensions.iter().chain(&watch.subtitle_extensions).cloned().collect();
-        app.queue_paths(crate::platform::pick_files_and_folders(&extensions), false);
-    }
-}
-
-/// A menu here: the dialogs on these systems choose either files or a folder, not both.
-#[cfg(not(windows))]
+/// A menu: the system dialogs choose either files or a folder, not both.
 fn add_button(app: &mut LlmSubsApp, ui: &mut Ui) {
     ui.menu_button(labeled(icons::PLUS_LG, "Add"), |ui| {
         if ui.button(labeled(icons::FILE_EARMARK, "Files…")).clicked() {
