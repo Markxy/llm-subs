@@ -225,10 +225,16 @@ impl LlmSubsApp {
         if Arc::ptr_eq(&current, &self.last_seen_config) {
             return;
         }
-        self.last_seen_config = current.clone();
+        let previous = std::mem::replace(&mut self.last_seen_config, current.clone());
         if self.draft_dirty {
-            // Pausing is saved straight away, not through the draft.
+            // Pausing and a switch to a newer model version are saved straight away, not
+            // through the draft.
             self.draft.watch.enabled = current.watch.enabled;
+            let (was, now, draft) = (&previous.models.translation, &current.models.translation, &mut self.draft.models.translation);
+            if draft.model == was.model && now.model != was.model {
+                draft.model = now.model.clone();
+                draft.effort = now.effort.clone();
+            }
         } else {
             self.draft = (*current).clone();
         }

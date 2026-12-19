@@ -10,7 +10,7 @@ use tokio::sync::mpsc;
 use crate::config::{Config, ConfigStore, ProviderKind, ProviderProfile, WatchConfig};
 use crate::ffmpeg::{self, DownloadProgress, FfmpegTools};
 use crate::jobs::{JobHistory, JobId, JobInput, JobOptions, JobOrigin, JobQueue, QueueDependencies};
-use crate::llm::chatgpt::{ChatGptAccounts, MANAGE_USAGE_URL};
+use crate::llm::chatgpt::{self, ChatGptAccounts, ChatGptModel, ModelCatalog, MANAGE_USAGE_URL};
 use crate::llm::{LlmServices, UsageLedger};
 use crate::media::{classify_path, video_for_subtitle, MediaKind};
 use crate::paths::AppPaths;
@@ -74,6 +74,9 @@ impl UiNotifier {
     }
 }
 
+/// How often the model list is checked for a newer version of the translation model.
+const MODEL_CHECK_INTERVAL: Duration = Duration::from_secs(12 * 60 * 60);
+
 pub struct AppRuntime {
     paths: AppPaths,
     config: ConfigStore,
@@ -85,6 +88,8 @@ pub struct AppRuntime {
     download: Mutex<DownloadStatus>,
     notifier: Arc<UiNotifier>,
     config_file_watcher: Mutex<Option<notify_debouncer_full::Debouncer<notify::RecommendedWatcher, notify_debouncer_full::RecommendedCache>>>,
+    /// Newer model versions the user was told about, so each is announced once per run.
+    announced_models: Mutex<HashSet<String>>,
 }
 
 impl AppRuntime {
@@ -134,6 +139,7 @@ impl AppRuntime {
             download: Mutex::new(DownloadStatus::Idle),
             notifier,
             config_file_watcher: Mutex::new(None),
+            announced_models: Mutex::new(HashSet::new()),
         });
         runtime.fetch_ffmpeg_version();
         runtime.start_config_file_watcher();
@@ -142,6 +148,9 @@ impl AppRuntime {
             && let Err(error) = runtime.start_folder_watching()
         {
             tracing::warn!(%error, "folder watching is unavailable; files can still be added manually");
+        }
+        if options.enable_watching {
+            runtime.start_model_checks();
         }
         Ok(runtime)
     }
@@ -219,14 +228,79 @@ impl AppRuntime {
         });
     }
 
-    pub fn chatgpt_load_models(&self, provider: &str) {
-        let accounts = self.llm.chatgpt.clone();
+    pub fn chatgpt_load_models(self: &Arc<Self>, provider: &str) {
+        let runtime = self.clone();
         let provider = provider.to_string();
         self.tokio.spawn(async move {
-            if let Err(error) = accounts.load_models(&provider).await {
-                tracing::warn!(error = %format!("{error:#}"), "could not load the ChatGPT model list");
+            match runtime.llm.chatgpt.load_models(&provider).await {
+                Ok(models) => runtime.follow_newer_model(&provider, &models),
+                Err(error) => tracing::warn!(error = %format!("{error:#}"), "could not load the ChatGPT model list"),
             }
         });
+    }
+
+    fn start_model_checks(self: &Arc<Self>) {
+        let runtime = self.clone();
+        self.tokio.spawn(async move {
+            loop {
+                runtime.check_for_newer_model(true);
+                tokio::time::sleep(MODEL_CHECK_INTERVAL).await;
+            }
+        });
+    }
+
+    /// Looks for a newer version of the translation model when it runs on a ChatGPT
+    /// sign-in; `refresh` fetches the model list again even when one is at hand.
+    fn check_for_newer_model(self: &Arc<Self>, refresh: bool) {
+        let config = self.config.current();
+        let selection = &config.models.translation;
+        if !selection.notify_newer_versions && !selection.upgrade_automatically {
+            return;
+        }
+        let Some(provider) = config.provider(&selection.provider).filter(|provider| provider.kind == ProviderKind::ChatGpt) else { return };
+        if !self.llm.chatgpt.account(&provider.name).is_some_and(|account| account.usage_sharing) {
+            return;
+        }
+        match self.llm.chatgpt.view(&provider.name).models {
+            ModelCatalog::Loading => {}
+            ModelCatalog::Loaded(models) if !refresh => self.follow_newer_model(&provider.name, &models),
+            _ => self.chatgpt_load_models(&provider.name),
+        }
+    }
+
+    /// Switches the translation model to its newest version in `models`, or tells the
+    /// user about it, as the model's settings ask.
+    fn follow_newer_model(&self, provider: &str, models: &[ChatGptModel]) {
+        let config = self.config.current();
+        let selection = &config.models.translation;
+        if selection.provider != provider || (!selection.notify_newer_versions && !selection.upgrade_automatically) {
+            return;
+        }
+        let Some(newer) = chatgpt::newer_version(&selection.model, models) else { return };
+        let current_name = models.iter().find(|model| model.slug == selection.model).map_or(selection.model.as_str(), |model| model.display_name.as_str());
+        if !selection.upgrade_automatically {
+            if self.announced_models.lock().insert(newer.slug.clone()) {
+                crate::platform::notifications::show(
+                    "Newer translation model available",
+                    format!("{} is out. You are using {current_name}; switch under Models.", newer.display_name),
+                );
+            }
+            return;
+        }
+        let mut updated = (*config).clone();
+        let translation = &mut updated.models.translation;
+        translation.model = newer.slug.clone();
+        if translation.effort.as_ref().is_some_and(|effort| !newer.reasoning_levels.is_empty() && !newer.reasoning_levels.contains(effort)) {
+            translation.effort = None;
+        }
+        if let Err(error) = self.config.save(updated) {
+            tracing::warn!(error = %format!("{error:#}"), "could not switch to the newer translation model");
+            return;
+        }
+        tracing::info!(from = %selection.model, to = %newer.slug, "switched to a newer version of the translation model");
+        if selection.notify_newer_versions {
+            crate::platform::notifications::show("Translation model updated", format!("Now translating with {} instead of {current_name}.", newer.display_name));
+        }
     }
 
     pub fn open_chatgpt_usage_page(&self) -> Result<()> {
@@ -497,6 +571,9 @@ impl AppRuntime {
                 }
                 if current.ffmpeg != previous.ffmpeg {
                     runtime.refresh_ffmpeg();
+                }
+                if current.models.translation != previous.models.translation {
+                    runtime.check_for_newer_model(false);
                 }
                 if current.general.max_concurrent_jobs != previous.general.max_concurrent_jobs {
                     runtime.jobs.reschedule();

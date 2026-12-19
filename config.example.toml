@@ -57,11 +57,13 @@ extra_headers = []                        # e.g. [["HTTP-Referer", "https://exam
 
 [models.translation]
 provider = "anthropic"
-model = "claude-opus-5-5"                  # chatgpt providers default to gpt-6-luna
+model = "claude-opus-5-5"                  # chatgpt providers default to the newest gpt-…-luna
 effort = "medium"                          # anthropic: low | medium | high | xhigh | max
                                            # openai, chatgpt: none | minimal | low | medium | high | xhigh (model dependent)
 # max_output_tokens = 64000                # not sent to chatgpt providers
 # temperature = 0.3                        # only sent when set; not sent to chatgpt providers
+upgrade_automatically = true              # chatgpt: switch to a newer version of the model when one is listed
+notify_newer_versions = false             # chatgpt: notify about a newer version, or about the switch to it
 
 # Price in US dollars per million tokens, for models without a built-in list price
 # or to override it. Without one, usage is counted but not priced.

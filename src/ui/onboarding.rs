@@ -5,7 +5,7 @@ use eframe::egui::{self, RichText, Ui};
 
 use crate::app::{ChatGptSignIn, DownloadStatus, FfmpegStatus};
 use crate::config::{Config, ModelSelection, ProviderKind, ProviderProfile};
-use crate::llm::chatgpt::{ModelCatalog, SignInProgress, DEFAULT_MODEL};
+use crate::llm::chatgpt::{self, ModelCatalog, SignInProgress, DEFAULT_MODEL};
 
 use super::views::models::{chatgpt_button, manage_usage_link};
 use super::views::setup::download_progress_bar;
@@ -234,7 +234,7 @@ fn chatgpt_panel(app: &mut LlmSubsApp, ui: &mut Ui) -> Option<String> {
     let mut changed = false;
     if let ModelCatalog::Loaded(models) = &view.models
         && !models.iter().any(|m| m.slug == selection.model)
-        && let Some(fallback) = models.iter().find(|m| m.slug == DEFAULT_MODEL).or(models.first())
+        && let Some(fallback) = chatgpt::default_model(models).or(models.first())
     {
         selection.model = fallback.slug.clone();
         changed = true;

@@ -4,6 +4,7 @@
 mod accounts;
 pub mod oauth;
 mod protect;
+mod versions;
 
 use std::time::Duration;
 
@@ -14,12 +15,14 @@ use super::sse::{is_event_stream, SseReader};
 use super::types::*;
 
 pub use accounts::{AccountSummary, AccountView, ChatGptAccounts, ChatGptModel, ModelCatalog, SignInProgress};
+pub use versions::{default_model, newer_version};
 
 /// Plan sign-ins are only valid here, so a ChatGPT provider never talks to another URL.
 pub const BASE_URL: &str = "https://api.openai.com/v1";
 /// Where users see and limit what apps use of their plan.
 pub const MANAGE_USAGE_URL: &str = "https://chatgpt.com/settings/usage";
-/// Model chosen when a ChatGPT provider becomes the translator.
+/// Model chosen when a ChatGPT provider becomes the translator, until the model list
+/// names a newer version of it.
 pub const DEFAULT_MODEL: &str = "gpt-6-luna";
 
 pub struct ChatGptChatModel {

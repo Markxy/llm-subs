@@ -233,6 +233,11 @@ pub struct ModelSelection {
     pub temperature: Option<f32>,
     /// Overrides the built-in price list, e.g. for a model it does not know.
     pub pricing: Option<ModelPricing>,
+    /// ChatGPT providers: show a notification when a newer version of the model is
+    /// listed, or was switched to.
+    pub notify_newer_versions: bool,
+    /// ChatGPT providers: switch to a newer version of the model once it is listed.
+    pub upgrade_automatically: bool,
 }
 
 impl Default for ModelSelection {
@@ -244,6 +249,8 @@ impl Default for ModelSelection {
             max_output_tokens: None,
             temperature: None,
             pricing: None,
+            notify_newer_versions: false,
+            upgrade_automatically: true,
         }
     }
 }

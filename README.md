@@ -39,7 +39,7 @@ Easy setup, and it can connect to your ChatGPT account for cheap and quick trans
 ## Which model?
 
 You don't need the biggest model. In my testing with English → Estonian, smaller frontier
-models like `gpt-6-luna` do very well, and it is the default when you sign in with ChatGPT.
+models like `gpt-6-luna` do very well, and the newest Luna is the default when you sign in with ChatGPT.
 Because those requests run on your ChatGPT Plus or Pro plan rather than a per-token API
 bill, translating subtitles for personal use costs very little.
 

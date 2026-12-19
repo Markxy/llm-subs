@@ -5,7 +5,7 @@ use eframe::egui::{self, Color32, RichText, Ui};
 
 use crate::app::{AppRuntime, ChatGptSignIn, ProviderTestState};
 use crate::config::{ModelPricing, ModelSelection, ProviderKind, ProviderProfile};
-use crate::llm::chatgpt::{ModelCatalog, SignInProgress, DEFAULT_MODEL};
+use crate::llm::chatgpt::{self, ModelCatalog, SignInProgress, DEFAULT_MODEL};
 use crate::llm::{builtin_price, format_token_count, format_usd};
 use crate::ui::{theme, widgets, LlmSubsApp};
 
@@ -45,7 +45,10 @@ fn show_translation_model(app: &mut LlmSubsApp, ui: &mut Ui) {
                         changed = true;
                         // Another kind's model id means nothing to ChatGPT.
                         if provider.kind == ProviderKind::ChatGpt && !was_chatgpt {
-                            selection.model = DEFAULT_MODEL.to_string();
+                            selection.model = match runtime.llm().chatgpt.view(&provider.name).models {
+                                ModelCatalog::Loaded(models) => default_model_slug(&models),
+                                _ => DEFAULT_MODEL.to_string(),
+                            };
                         }
                         let accepts_effort = selection.effort.as_deref().is_some_and(|effort| provider.kind.effort_levels().contains(&effort));
                         if !accepts_effort {
@@ -93,7 +96,7 @@ fn chatgpt_model_rows(
     };
     let mut changed = false;
     if selection.model.trim().is_empty() {
-        selection.model = DEFAULT_MODEL.to_string();
+        selection.model = default_model_slug(models);
         changed = true;
     }
     widgets::form_row(ui, "Model", |ui| {
@@ -137,9 +140,18 @@ fn chatgpt_model_rows(
     if let Some(window) = chosen.and_then(|m| m.context_window) {
         widgets::hint(ui, &format!("Context window: {} tokens", format_token_count(window)));
     }
+    changed |= ui.checkbox(&mut selection.notify_newer_versions, "Notify me about newer versions of this model").changed();
+    changed |= ui
+        .checkbox(&mut selection.upgrade_automatically, "Switch to newer versions automatically")
+        .on_hover_text("When OpenAI lists a newer version of the chosen model, such as GPT-6.1 Luna after GPT-6 Luna, LLM Subs starts translating with it.")
+        .changed();
     ui.add_space(2.0);
     using_plan_line(ui, runtime);
     changed
+}
+
+fn default_model_slug(models: &[chatgpt::ChatGptModel]) -> String {
+    chatgpt::default_model(models).map_or_else(|| DEFAULT_MODEL.to_string(), |model| model.slug.clone())
 }
 
 fn api_model_rows(ui: &mut Ui, kind: ProviderKind, selection: &mut ModelSelection) -> bool {
