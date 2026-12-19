@@ -115,7 +115,7 @@ fn show_banners(app: &mut LlmSubsApp, ui: &mut Ui) {
                 ui.label(RichText::new("⚠").color(palette.warning));
                 ui.label(RichText::new("Translation is not configured yet:").strong());
                 ui.label(problems.join(" "));
-                if ui.link("Configure models").clicked() {
+                if ui.link("Open AI Setup").clicked() {
                     app.switch_view(View::Models);
                 }
             });

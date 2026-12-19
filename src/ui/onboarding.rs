@@ -114,7 +114,7 @@ fn provider_step(app: &mut LlmSubsApp, guide: &mut Onboarding, ui: &mut Ui) -> A
             if ready.is_some() {
                 proceed = ui.button("Continue").clicked();
             } else {
-                later = ui.link("Set up later").on_hover_text("Providers can be added under Models at any time.").clicked();
+                later = ui.link("Set up later").on_hover_text("Providers can be added under AI Setup at any time.").clicked();
             }
         },
         |ui| {
@@ -309,7 +309,7 @@ fn api_step(app: &mut LlmSubsApp, guide: &mut Onboarding, ui: &mut Ui) -> Action
         ui.add(egui::TextEdit::singleline(&mut form.model).desired_width(field_width).hint_text("model id as the provider names it"));
         ui.end_row();
     });
-    widgets::hint(ui, "The key is stored in the configuration file. Prices, effort and a connection test are under Models.");
+    widgets::hint(ui, "The key is stored in the configuration file. Prices, effort and a connection test are under AI Setup.");
     ui.add_space(8.0);
 
     let complete = form.is_complete();

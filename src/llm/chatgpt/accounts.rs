@@ -388,12 +388,12 @@ impl ChatGptAccounts {
     }
 
     fn usable_account(&self, provider: &str) -> Result<(StoredAccount, StoredTokens), LlmError> {
-        let not_signed_in = || LlmError::SignInRequired(format!("provider '{provider}' is not signed in to ChatGPT; sign in under Models"));
+        let not_signed_in = || LlmError::SignInRequired(format!("provider '{provider}' is not signed in to ChatGPT; sign in under AI Setup"));
         let account = self.inner.file.lock().accounts.get(provider).cloned().ok_or_else(not_signed_in)?;
         let tokens = account.tokens.clone().ok_or_else(not_signed_in)?;
         if !account.usage_sharing() {
             return Err(LlmError::SignInRequired(
-                "LLM Subs is not allowed to use this ChatGPT plan; choose \"Enable usage sharing\" under Models".into(),
+                "LLM Subs is not allowed to use this ChatGPT plan; choose \"Enable usage sharing\" under AI Setup".into(),
             ));
         }
         Ok((account, tokens))
@@ -402,7 +402,7 @@ impl ChatGptAccounts {
     async fn refresh_locked(&self, provider: &str, account: &StoredAccount, tokens: &StoredTokens) -> Result<String, LlmError> {
         let Some(refresh_token) = tokens.refresh_token.clone() else {
             self.clear_tokens(provider);
-            return Err(LlmError::SignInRequired("the ChatGPT session has expired; sign in again under Models".into()));
+            return Err(LlmError::SignInRequired("the ChatGPT session has expired; sign in again under AI Setup".into()));
         };
         match oauth::refresh(&self.inner.http, &account.client_id, &refresh_token).await {
             Ok(grant) => {
@@ -438,7 +438,7 @@ impl ChatGptAccounts {
             }
             Err(TokenError::SignInAgain(message)) => {
                 self.clear_tokens(provider);
-                Err(LlmError::SignInRequired(format!("the ChatGPT session has ended ({message}); sign in again under Models")))
+                Err(LlmError::SignInRequired(format!("the ChatGPT session has ended ({message}); sign in again under AI Setup")))
             }
             Err(TokenError::Unavailable(message)) => Err(LlmError::Network(message)),
             Err(error @ TokenError::Rejected(_)) => Err(LlmError::Unauthorized { status: 400, body: error.to_string() }),

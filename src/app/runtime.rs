@@ -282,7 +282,7 @@ impl AppRuntime {
             if self.announced_models.lock().insert(newer.slug.clone()) {
                 crate::platform::notifications::show(
                     "Newer translation model available",
-                    format!("{} is out. You are using {current_name}; switch under Models.", newer.display_name),
+                    format!("{} is out. You are using {current_name}; switch under AI Setup.", newer.display_name),
                 );
             }
             return;

@@ -10,7 +10,7 @@ use crate::llm::{builtin_price, format_token_count, format_usd};
 use crate::ui::{theme, widgets, LlmSubsApp};
 
 pub fn show(app: &mut LlmSubsApp, ui: &mut Ui) {
-    widgets::page_title(ui, "Models", "Which model translates, how LLM Subs reaches it, and what it costs.");
+    widgets::page_title(ui, "AI Setup", "Which model translates, how LLM Subs reaches it, and what it costs.");
 
     widgets::section_title(ui, "Translation model");
     theme::card(ui).show(ui, |ui| show_translation_model(app, ui));
