@@ -47,6 +47,7 @@ impl Default for GeneralConfig {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct WatchConfig {
+    /// False while watching is paused.
     pub enabled: bool,
     pub folders: Vec<WatchedFolder>,
     /// A new file is only picked up once its size has stayed the same for this long,

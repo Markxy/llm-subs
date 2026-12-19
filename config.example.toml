@@ -11,7 +11,7 @@ history_limit = 500             # finished jobs kept in jobs.json (file only)
 onboarding_complete = false     # set once the first-run guide is done; back to false opens it again
 
 [watch]
-enabled = true
+enabled = true                  # false while watching is paused
 settle_seconds = 20             # a new file must stop changing for this long first (file only)
 # The extension lists are only set here, too.
 media_extensions = ["mkv", "mp4", "m4v", "mov", "avi", "webm", "ts", "m2ts", "mts", "mpg", "mpeg", "wmv", "flv", "ogv", "vob"]

@@ -1,6 +1,5 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -85,7 +84,6 @@ pub struct AppRuntime {
     ffmpeg: RwLock<FfmpegStatus>,
     download: Mutex<DownloadStatus>,
     notifier: Arc<UiNotifier>,
-    watch_paused: AtomicBool,
     config_file_watcher: Mutex<Option<notify_debouncer_full::Debouncer<notify::RecommendedWatcher, notify_debouncer_full::RecommendedCache>>>,
 }
 
@@ -135,7 +133,6 @@ impl AppRuntime {
             watcher: Mutex::new(None),
             download: Mutex::new(DownloadStatus::Idle),
             notifier,
-            watch_paused: AtomicBool::new(false),
             config_file_watcher: Mutex::new(None),
         });
         runtime.fetch_ffmpeg_version();
@@ -325,12 +322,16 @@ impl AppRuntime {
     }
 
     pub fn is_watch_paused(&self) -> bool {
-        self.watch_paused.load(Ordering::Relaxed)
+        !self.config.current().watch.enabled
     }
 
+    /// Saved with the configuration, so watching stays paused across restarts.
     pub fn set_watch_paused(&self, paused: bool) {
-        self.watch_paused.store(paused, Ordering::Relaxed);
-        self.notifier.notify();
+        let mut config = (*self.config.current()).clone();
+        config.watch.enabled = !paused;
+        if let Err(error) = self.config.save(config) {
+            tracing::warn!(error = %format!("{error:#}"), "could not save the paused state of watching");
+        }
     }
 
     pub fn watched_folders(&self) -> Vec<PathBuf> {

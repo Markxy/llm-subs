@@ -226,7 +226,10 @@ impl LlmSubsApp {
             return;
         }
         self.last_seen_config = current.clone();
-        if !self.draft_dirty {
+        if self.draft_dirty {
+            // Pausing is saved straight away, not through the draft.
+            self.draft.watch.enabled = current.watch.enabled;
+        } else {
             self.draft = (*current).clone();
         }
     }
@@ -366,7 +369,7 @@ impl LlmSubsApp {
                 ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
                     ui.add_space(4.0);
                     let running = self.jobs_cache.iter().filter(|j| j.status.is_active()).count();
-                    let watching = self.draft.watch.enabled && !self.draft.watch.folders.is_empty();
+                    let watching = !self.draft.watch.folders.is_empty();
                     let paused = self.runtime.is_watch_paused();
                     let (dot, text) = if paused {
                         (palette.warning, "Watching paused".to_string())

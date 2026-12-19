@@ -7,11 +7,6 @@ pub fn show(app: &mut LlmSubsApp, ui: &mut Ui) {
     let palette = theme::palette(ui.ctx());
     widgets::page_title(ui, "Watched folders", "New media files that appear in these folders are translated automatically.");
 
-    if ui.checkbox(&mut app.draft.watch.enabled, "Watch folders for new files").changed() {
-        app.mark_dirty();
-    }
-    ui.add_space(8.0);
-
     let mut remove_index = None;
     let folder_count = app.draft.watch.folders.len();
     for index in 0..folder_count {
